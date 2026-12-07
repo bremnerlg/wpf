@@ -75,6 +75,33 @@ namespace MS.Internal.Tasks
             return thePath;
         }
 
+        /// <summary>
+        /// dnvlf: tell whether a reference file is a .NET assembly the markup compiler can load.
+        /// </summary>
+        /// <remarks>
+        /// MSBuild on .NET (Core) can pass native DLLs that a project lists as Content (for example
+        /// licensing-dongle runtimes) in the reference list. MetadataLoadContext throws on them, failing
+        /// the whole XAML compile (MC1000), while a native DLL can never define types XAML refers to.
+        /// </remarks>
+        /// <param name="path">Full path of the reference file.</param>
+        /// <returns>
+        /// False only for a readable PE file without .NET metadata. True otherwise, including missing or
+        /// unreadable files, so those keep failing with the compiler's usual error.
+        /// </returns>
+        internal static bool IsLoadableReference(string path)
+        {
+            try
+            {
+                using FileStream stream = File.OpenRead(path);
+                using var peReader = new System.Reflection.PortableExecutable.PEReader(stream);
+                return peReader.HasMetadata;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is BadImageFormatException)
+            {
+                return true;
+            }
+        }
+
         // <summary>
         // This helper returns the "relative" portion of a path
         // to a given "root"
