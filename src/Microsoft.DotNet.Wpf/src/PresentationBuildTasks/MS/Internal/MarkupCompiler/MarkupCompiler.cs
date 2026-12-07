@@ -101,6 +101,12 @@ namespace MS.Internal
             set { _referenceAssemblyList = value; }
         }
 
+        /// <summary>
+        /// dnvlf: folders that may hold the target framework's reference assemblies (the task's KnownReferencePaths).
+        /// Used only as resolver fallbacks; see AddFrameworkFallbackPaths.
+        /// </summary>
+        public string[] FrameworkReferenceDirectories { get; set; }
+
         ///<summary>The language source file extension set in a project or the registered default.</summary>
         public string LanguageSourceExtension
         {
@@ -1292,6 +1298,56 @@ namespace MS.Internal
 
 #region Helpers
 
+        /// <summary>
+        /// dnvlf: add the target framework's own assemblies (and its Facades) as resolver fallbacks.
+        /// </summary>
+        /// <remarks>
+        /// Referenced libraries can depend on framework assemblies the project never references
+        /// (System.Web, System.Drawing, netstandard, ...). The .NET Framework build of this compiler finds
+        /// those in the installed framework; MetadataLoadContext only sees the paths it is given and fails
+        /// with MC1000 "Could not find assembly". Only directories holding mscorlib.dll (a .NET Framework
+        /// reference folder) are used, and a file is added only when no project reference has its name,
+        /// so the project's own references always win.
+        /// </remarks>
+        /// <param name="paths">Project reference paths; fallback paths are appended to it.</param>
+        private void AddFrameworkFallbackPaths(List<string> paths)
+        {
+            if (FrameworkReferenceDirectories == null)
+            {
+                return;
+            }
+
+            var knownNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string path in paths)
+            {
+                knownNames.Add(Path.GetFileName(path));
+            }
+
+            foreach (string directory in FrameworkReferenceDirectories)
+            {
+                if (string.IsNullOrEmpty(directory) || !File.Exists(Path.Combine(directory, "mscorlib.dll")))
+                {
+                    continue;
+                }
+
+                foreach (string folder in new[] { directory, Path.Combine(directory, "Facades") })
+                {
+                    if (!Directory.Exists(folder))
+                    {
+                        continue;
+                    }
+
+                    foreach (string file in Directory.EnumerateFiles(folder, "*.dll"))
+                    {
+                        if (knownNames.Add(Path.GetFileName(file)))
+                        {
+                            paths.Add(file);
+                        }
+                    }
+                }
+            }
+        }
+
         private void InitializeReflectionHelper()
         {
             var paths = new List<string>(ReferenceAssemblyList?.Count ?? 0);
@@ -1305,6 +1361,7 @@ namespace MS.Internal
                     }
                 }
             }
+            AddFrameworkFallbackPaths(paths);
             ReflectionHelper.Initialize(paths);
         }
         private void InitializeTypeMapper()

@@ -107,6 +107,14 @@ namespace MS.Internal
             set { _mc.ReferenceAssemblyList = value; }
         }
 
+        /// <summary>
+        /// dnvlf: folders that may hold the target framework's reference assemblies, used as resolver fallbacks.
+        /// </summary>
+        internal string[] FrameworkReferenceDirectories
+        {
+            set { _mc.FrameworkReferenceDirectories = value; }
+        }
+
         //<summary>
         //If true code for supporting hosting in Browser is generated
         //</summary>

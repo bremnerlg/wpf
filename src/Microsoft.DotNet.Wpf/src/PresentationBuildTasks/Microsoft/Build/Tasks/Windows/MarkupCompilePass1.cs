@@ -1240,6 +1240,7 @@ namespace Microsoft.Build.Tasks.Windows
                     ArrayList referenceList = ProcessReferenceList();
 
                     compilerWrapper.References = referenceList;
+                    compilerWrapper.FrameworkReferenceDirectories = KnownReferencePaths;
 
                     compilerWrapper.LocalizationDirectivesToLocFile = (int)_localizationDirectives;
 
