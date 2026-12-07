@@ -1355,7 +1355,8 @@ namespace MS.Internal
             {
                 for (int i = 0; i < ReferenceAssemblyList.Count; i++)
                 {
-                    if (ReferenceAssemblyList[i] is ReferenceAssembly refasm && refasm.Path.Length > 0)
+                    // dnvlf: native DLLs in the reference list can't be loaded by the reflection helper.
+                    if (ReferenceAssemblyList[i] is ReferenceAssembly refasm && refasm.Path.Length > 0 && TaskHelper.IsLoadableReference(refasm.Path))
                     {
                         paths.Add(refasm.Path);
                     }
