@@ -647,6 +647,7 @@ namespace Microsoft.Build.Tasks.Windows
                     }
 
                     compilerWrapper.References = referenceList;
+                    compilerWrapper.FrameworkReferenceDirectories = KnownReferencePaths;
 
                     compilerWrapper.LocalizationDirectivesToLocFile = (int)_localizationDirectives;
 
